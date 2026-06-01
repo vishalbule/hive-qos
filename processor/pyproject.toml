@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "processor"
+version = "0.1.0"
+description = "Hive QoS telemetry processor — batch + streaming on PySpark"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    "pyspark==3.5.1",
+    "delta-spark==3.2.0",
+    "fastapi>=0.111",
+    "uvicorn[standard]>=0.30",
+    "pydantic>=2.7",
+    "aiokafka>=0.11",
+    "duckdb>=1.0",
+    "streamlit>=1.36",
+    "pandas>=2.2",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8",
+    "pytest-cov>=5",
+    "ruff>=0.5",
+    "mypy>=1.10",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["processor*"]
+
+[tool.pytest.ini_options]
+testpaths = ["processor/tests"]
+addopts = "-ra -q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"

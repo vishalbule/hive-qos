@@ -1,0 +1,90 @@
+[
+  {
+    "customerId": "demo-customer",
+    "contentId": "demo-content",
+    "clientId": "31fa8c2e-3a14-4b88-9c12-7d34a1f5e9b3",
+    "timestampInfo": { "agent": 1779529695000 },
+    "event": "session_start",
+    "payload": {}
+  },
+  {
+    "customerId": "demo-customer",
+    "contentId": "demo-content",
+    "clientId": "31fa8c2e-3a14-4b88-9c12-7d34a1f5e9b3",
+    "timestampInfo": { "agent": 1779529696840 },
+    "event": "quality_change",
+    "payload": { "quality": "720p", "bitrate": 1900000 }
+  },
+  {
+    "customerId": "demo-customer",
+    "contentId": "demo-content",
+    "clientId": "31fa8c2e-3a14-4b88-9c12-7d34a1f5e9b3",
+    "timestampInfo": { "agent": 1779529699512 },
+    "event": "quality_change",
+    "payload": { "quality": "1080p", "bitrate": 3500000 }
+  },
+  {
+    "customerId": "demo-customer",
+    "contentId": "demo-content",
+    "clientId": "31fa8c2e-3a14-4b88-9c12-7d34a1f5e9b3",
+    "timestampInfo": { "agent": 1779529719224 },
+    "event": "buffer_start",
+    "payload": { "quality": "1080p" }
+  },
+  {
+    "customerId": "demo-customer",
+    "contentId": "demo-content",
+    "clientId": "31fa8c2e-3a14-4b88-9c12-7d34a1f5e9b3",
+    "timestampInfo": { "agent": 1779529722917 },
+    "event": "buffer_end",
+    "payload": { "duration_ms": 3693, "quality": "1080p" }
+  },
+  {
+    "customerId": "demo-customer",
+    "contentId": "demo-content",
+    "clientId": "31fa8c2e-3a14-4b88-9c12-7d34a1f5e9b3",
+    "timestampInfo": { "agent": 1779529723512 },
+    "event": "quality_change",
+    "payload": { "quality": "360p", "bitrate": 600000 }
+  },
+  {
+    "customerId": "demo-customer",
+    "contentId": "demo-content",
+    "clientId": "31fa8c2e-3a14-4b88-9c12-7d34a1f5e9b3",
+    "timestampInfo": { "agent": 1779529731884 },
+    "event": "buffer_start",
+    "payload": { "quality": "360p" }
+  },
+  {
+    "customerId": "demo-customer",
+    "contentId": "demo-content",
+    "clientId": "31fa8c2e-3a14-4b88-9c12-7d34a1f5e9b3",
+    "timestampInfo": { "agent": 1779529737992 },
+    "event": "buffer_end",
+    "payload": { "duration_ms": 6108, "quality": "360p" }
+  },
+  {
+    "customerId": "demo-customer",
+    "contentId": "demo-content",
+    "clientId": "31fa8c2e-3a14-4b88-9c12-7d34a1f5e9b3",
+    "timestampInfo": { "agent": 1779529748412 },
+    "event": "quality_change",
+    "payload": { "quality": "720p", "bitrate": 1900000 }
+  },
+  {
+    "customerId": "demo-customer",
+    "contentId": "demo-content",
+    "clientId": "31fa8c2e-3a14-4b88-9c12-7d34a1f5e9b3",
+    "timestampInfo": { "agent": 1779529752997 },
+    "event": "quality_change",
+    "payload": { "quality": "1080p", "bitrate": 3500000 }
+  },
+  {
+    "customerId": "demo-customer",
+    "contentId": "demo-content",
+    "clientId": "31fa8c2e-3a14-4b88-9c12-7d34a1f5e9b3",
+    "timestampInfo": { "agent": 1779529755003 },
+    "event": "session_end",
+    "payload": { "duration_ms": 60003 }
+  }
+]

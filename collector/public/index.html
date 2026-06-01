@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Hive QoS — test page</title>
+    <style>
+      body { font-family: system-ui, sans-serif; max-width: 960px; margin: 24px auto; padding: 0 16px; }
+      video { width: 100%; max-width: 800px; background: #000; }
+      pre { background: #f4f4f4; padding: 12px; max-height: 200px; overflow: auto; font-size: 12px; }
+      .row { display: flex; gap: 12px; align-items: center; margin-top: 12px; }
+      label { font-size: 13px; color: #555; }
+    </style>
+  </head>
+  <body>
+    <h1>Hive QoS — test page</h1>
+    <p>
+      An hls.js player wired to the <code>HiveCollector</code> library.
+      Throttle the network in DevTools to trigger buffering.
+    </p>
+
+    <video id="video" controls></video>
+
+    <div class="row">
+      <label>Ingest URL: <input id="ingest" value="http://localhost:8000" size="32" /></label>
+      <label>customerId: <input id="customer" value="demo-customer" /></label>
+      <label>contentId: <input id="content" value="demo-content" /></label>
+    </div>
+
+    <h3>Events shipped</h3>
+    <pre id="log"></pre>
+
+    <script type="module">
+      import Hls from "https://cdn.jsdelivr.net/npm/hls.js@1.5.13/+esm";
+      // For dev with `pnpm dev`, this resolves to /src/index.ts via Vite.
+      import { HiveCollector } from "/src/index.ts";
+
+      const video = document.getElementById("video");
+      const logEl = document.getElementById("log");
+      const log = (...a) => {
+        logEl.textContent = `${new Date().toISOString()}  ${a.join(" ")}\n${logEl.textContent}`.slice(0, 8000);
+      };
+
+      // Hive's HLS test stream — same URL as Hive's assignment test page.
+      // Provided in the assignment PDF at:
+      //   https://hivejsartifacts.blob.core.windows.net/artifacts/video-ecosystem/assignment-hlsjs.html
+      const SRC = "https://streaming-simulator-prod.hivestreaming.com/generic/live/beta-big-bunny-multi/manifest.m3u8";
+
+      const collector = new HiveCollector({
+        ingestUrl: document.getElementById("ingest").value,
+        customerId: document.getElementById("customer").value,
+        contentId:  document.getElementById("content").value,
+      });
+
+      if (Hls.isSupported()) {
+        const hls = new Hls();
+        hls.loadSource(SRC);
+        hls.attachMedia(video);
+
+        hls.on(Hls.Events.LEVEL_SWITCHED, (_e, d) => log("level →", `${hls.levels[d.level].height}p`));
+        hls.on(Hls.Events.BUFFER_STALLED_ERROR, () => log("buffer stall"));
+        video.addEventListener("playing", () => log("playing"));
+
+        collector.attach(hls, video);
+      } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
+        video.src = SRC;
+      }
+
+      window.addEventListener("beforeunload", () => collector.stop());
+    </script>
+  </body>
+</html>

@@ -1,0 +1,171 @@
+name: hive-qos
+
+# ============================================================================
+# Hive Streaming — Viewer QoS Telemetry Pipeline
+# Docker Compose configuration
+#----------------------------------------------------------------------------
+# Author: Vishal Bule
+# ----------------------------------------------------------------------------
+#
+# Usage
+# -----
+#   Default stack:   docker compose up
+#   Tear down:       docker compose down -v
+#
+# Profiles
+# --------
+# This file defines two service profiles, controlled by the --profile flag:
+#
+#   default (no flag)
+#     The minimum stack required to satisfy the assignment:
+#       - redpanda   : Kafka-compatible message bus (single-binary, no JVM)
+#       - ingest     : FastAPI endpoint that receives collector events and
+#                      publishes them to the `telemetry-raw` Kafka topic
+#       - processor  : PySpark job batch by default, streaming when
+#                      MODE=streaming is set in the environment
+#       - dashboard  : Streamlit + DuckDB QoS dashboard, served on :8501
+#
+# Volumes
+# -------
+# All persistent state lives under ./data on the host, mapped into containers
+# at /data. This keeps Bronze, Silver, and Gold visible to the host filesystem
+# for inspection and debugging without needing to exec into a container.
+#
+#   ./data/bronze   — raw collector events (Delta)
+#   ./data/silver   — pre-aggregated 10-second windows (Delta; sample lives here)
+#   ./data/gold     — business-ready KPI tables (Delta; read by the dashboard)
+#
+# Networking
+# ----------
+# All services share the default Compose network. Internal hostnames match
+# the service names (e.g. `redpanda:9092`, `ingest:8000`). Only the dashboard
+# (:8501) are exposed on the host.
+#
+# ============================================================================
+
+services:
+
+  redpanda:
+    image: redpandadata/redpanda:v24.2.2
+    container_name: hive-redpanda
+    command:
+      - redpanda
+      - start
+      - --smp=1
+      - --memory=1G
+      - --reserve-memory=0M
+      - --overprovisioned
+      - --node-id=0
+      - --check=false
+      - --kafka-addr=PLAINTEXT://0.0.0.0:29092,EXTERNAL://0.0.0.0:9092
+      - --advertise-kafka-addr=PLAINTEXT://redpanda:29092,EXTERNAL://localhost:9092
+      - --rpc-addr=0.0.0.0:33145
+      - --advertise-rpc-addr=redpanda:33145
+    ports:
+      - "9092:9092"
+      - "9644:9644"
+    volumes:
+      - redpanda-data:/var/lib/redpanda/data
+    healthcheck:
+      test: ["CMD-SHELL", "rpk cluster info || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redpanda-console:
+    image: redpandadata/console:v2.7.2
+    container_name: hive-redpanda-console
+    ports:
+      - "8080:8080"
+    environment:
+      KAFKA_BROKERS: redpanda:29092
+    depends_on:
+      redpanda:
+        condition: service_healthy
+
+  topic-bootstrap:
+    image: redpandadata/redpanda:v24.2.2
+    container_name: hive-topic-bootstrap
+    depends_on:
+      redpanda:
+        condition: service_healthy
+    entrypoint: >
+      sh -c "
+      rpk -X brokers=redpanda:29092 topic create telemetry-raw -p 4 -r 1 || true;
+      rpk -X brokers=redpanda:29092 topic create telemetry-agg -p 4 -r 1 || true;
+      echo 'topics created'"
+    restart: "no"
+
+  ingest:
+    build:
+      context: .
+      dockerfile: infra/docker/processor.Dockerfile
+    container_name: hive-ingest
+    command:
+      - uvicorn
+      - processor.ingest.api:app
+      - --host=0.0.0.0
+      - --port=8000
+    environment:
+      KAFKA_BROKERS: redpanda:29092
+      TOPIC_RAW: telemetry-raw
+    ports:
+      - "8000:8000"
+    depends_on:
+      topic-bootstrap:
+        condition: service_completed_successfully
+
+  # Streaming Bronze landing job: reads telemetry-raw from Kafka and lands
+  # parsed event rows in data/bronze partitioned by eventDate. Stage 1
+  # (Bronze -> Silver) is documented as out of scope; see docs/01-Architecture.md §3.
+  processor:
+    build:
+      context: .
+      dockerfile: infra/docker/processor.Dockerfile
+    container_name: hive-processor
+    command:
+      - python
+      - -m
+      - processor.streaming.job
+      - --kafka=redpanda:29092
+      - --topic=telemetry-raw
+      - --output=/data/bronze
+    environment:
+      JAVA_HOME: /usr/lib/jvm/java-17-openjdk-amd64
+    volumes:
+      - ./data:/data
+      - ./processor:/app/processor    # code change without restart the build
+    depends_on:
+      topic-bootstrap:
+        condition: service_completed_successfully
+
+  # Streamlit dashboard — QoS analyst view, DuckDB over Delta.
+  # This is the dashboard the assignment is asking for.
+  dashboard:
+    build:
+      context: .
+      dockerfile: infra/docker/processor.Dockerfile
+    container_name: hive-dashboard
+    command:
+      - streamlit
+      - run
+      - processor/dashboard/app.py
+      - --server.port=8501
+      - --server.address=0.0.0.0
+      - --server.headless=true
+      - --browser.gatherUsageStats=false
+      - --
+      - --output=/data/gold
+    environment:
+      PYTHONPATH: /app
+    ports:
+      - "8501:8501"
+    volumes:
+      - ./data:/data
+      - ./processor:/app/processor    # code change for dashboard 
+    depends_on:
+      - processor
+
+volumes:
+  redpanda-data:
+
